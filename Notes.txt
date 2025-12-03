@@ -1,0 +1,335 @@
+1. SQL(structured Query language) : A language via which you can create, read, update and delete data in a database.
+
+2. Querying : SELECT -> SELECT "title" FROM "longlist"; // to select a column form a table
+              LIMIT -> SELECT "title" FROM "longlist" limit 10; // will limit to first 10 result
+              WHERE -> SELECT "title", "author" FROM "longlist" WHERE "year" = 2023; // a condition like it will return only the books with year = 2023;
+exs of some cases: NEGATION
+    SELECT "title", "format" FROM "longlist" WHERE "format" != "hardcover";
+    SELECT "title", "format" FROM "longlist" WHERE "format" <> "hardcover";//same as above
+    SELECT "title", "format" FROM "longlist" WHERE NOT "format" = "hardcover";//same as above
+
+   AND, OR, ()
+    SELECT "title", "author" FROM "longlist" WHERE "year" = 2022 OR "year" = 2023;       
+    now we want to get the books taht are not just published in 2022 or 2023 but is not hardcover
+    SELECT "title", "format" from "longlist" WHERE ("year" = 2022 OR "year" = 2023) AND "format" != "hardcover";
+
+    NULL : we have this type null meaning the value doesnt exist (its not in our database)
+    ex. SELECT "title", "translator" FROM "longlist" WHERE "translator" is NULL;
+
+    LIKE w % and _
+    SELECT "title" FROM "longlist" WHERE "title" LIKE '%love%';  //anything/something before love and anything/something after love , is ok.
+    SELECT "title" FROM "longlist" WHERE "title" LIKE 'The %'; //only the book that begins with the
+    SELECT "title" FROM "longlist" WHERE "title" LIKE 'P_re'; 
+    SELECT "title", "year" FROM "longlist" WHERE "year" = 2019 OR "year" = 2020 OR "year" = 2021 OR "year" = 2022; // not looking good
+    //RANGE
+    SELECT "title", "year" FROM "longlist" WHERE "year" >= 2019 AND "year" <= 2022; same as above
+    SELECT "title", "year" FROM "longlist" WHERE "year" BETWEEN 2019 AND 2022; //same as above
+    SELECT "title", "year" FROM "longlist" WHERE "rating" > 4.0;
+    SELECT "title", "rating", "votes" FROM "longlist" WHERE "rating" > 4.0 AND "votes" > 10000;
+    SELECT "title" FROM "longlist" WHERE "title" = "pyre"; //WHERE is case sensitive
+    SELECT "title" FROM "longlist" LIKE "title" = "pyre"; //LIKE is case in-sensitive
+    //ORDER BY
+    SELECT "title" , "rating" FROM "longlist" ORDER BY "rating" LIMIT 10; // we get in a order (default least to greatest, ASC)
+    SELECT "title" , "rating" FROM "longlist" ORDER BY "rating" DESC LIMIT 10; // we get in a order (greatest to lowest)
+    SELECT "title" , "rating", "votes" FROM "longlist" ORDER BY "rating" DESC, "votes" DESC LIMIT 10; // we get in a order (greatest to lowest)
+    SELECT "title" , "rating" FROM "longlist" WHERE "rating" = 4.932;
+    SELECT "title" FROM "longlist" ORDER BY "title"; // ordered alphabatically -> default by asc 
+    SELECT "title" FROM "longlist" ORDER BY DESC "title"; // ordered alphabatically by desc 
+    SELECT AVG("rating") FROM "longlist"; //to get an average of rating; 
+    SELECT ROUND(AVG("rating"), 2) FROM "longlist";
+    SELECT ROUND(AVG("rating"), 2) AS "Average rating" FROM "longlist";
+    SELECT MAX("rating") FROM "longlist"; // to get max rating;
+    SELECT MIN("rating") FROM "longlist"; // to get min rating;
+    SELECT "title" , "votes" FROM "longlist";
+    SELECT SUM("votes") FROM "longlist";
+    SELECT COUNT(*) FROM "longlist";    
+    SELECT COUNT("translator") FROM "longlist";
+    SELECT COUNT("publisher") FROM "longlist";
+    SELECT "pubslisher" FROM "longlist";
+    SELECT "publisher" FROM "longlist";
+    SELECT DISTINCT "publisher" FROM "longlist";
+
+3. Relations : 
+    .tables -> to see the tables inside a database (specific for SQlite).
+    One-to-one 
+    One-to-many 
+    Many-to-many 
+
+    Entity relationship diagrams(ER diagrams) -> 
+
+    Keys -> 
+    Primary key -> (unique value) to uniquely identify the stuff. def : A Primary Key   (PK) is a column (or set of columns) in a table that uniquely identifies every row.
+
+    Foreign key -> A Foreign Key (FK) is a column (or set of columns) in a table that references the primary key of another table to create a relationship.
+
+
+4. Subqueries (aka nested queries): It basically put one query inside of an another query. 
+
+    ex. there are two tables publishers(id and publisher's name) and books(publisher's id , and books'name). now we want to get the books publishers by fitz. how we goona do that. 
+
+    SELECT "id" FROM "publishers" WHERE publisher="fitz";
+    SELECT "title" FROM "books" WHERE "publisher_id" = 5 ; here 5 is publisher id for fitz if 5 
+
+    SELECT "title" FROM "books" WHERE "publisher_id" = (SELECT "id" FROM "publishers" WHERE publisher="fitz"); //since whatever is inside paranthesis run first we will get 5 then a=the query in left side will run    
+
+    now a another example , try to find the rating of book "A Memory of Memory"; 
+
+    SELECT "rating" FROM "ratings" WHERE "book_id" = (SELECT "id" FROM "books" WHERE "title" = "In Memory of Memory");  
+    SELECT AVG("rating") FROM "ratings" WHERE "book_id" = (SELECT "id" FROM "books" WHERE "title" = "In Memory of Memory");  
+
+    now more complex, we have three tables (authors(id, name), authored(auth.id, book.id) books(book.id, isbn,title)), find the of author who wrote "Flight"; 
+
+    SELECT "name", "id" FROM "authors" WHERE id=(SELECT "author_id" FROM "authored" WHERE book_id=(SELECT "id" FROM "books" WHERE "title"='Flight')); 
+
+    IN -> usefull where we want to find more than one data 
+
+    FInd all the book by a particular author "fernenda" :
+    
+    SELECT "title" FROM "books" WHERE "id" IN (SELECT "book_id" FROM "authored" WHERE "author_id" = (SELECT "id" FROM "authored" WHERE "name"='Fernanda' ));
+
+5. Join :
+
+    Join -> Try to take a table and combine it with some other table.
+
+    ex. lets say we have two table(one with id and name of sealion) (another one with id and distance traveled, and number of days taken), now we want to join the table with just id, name and distance travelled. we can achieve this using join keyword. let see
+
+    SELECT * FROM "sea_lions"; //SELECT WHOLE TABLE
+    SELECT * FROM "migrations"; 
+     
+    SELECT * FROM "sea_lions" JOIN "migrations" ON "migrations"."id" = "sea-lions"."id"; //INNER JOIN example of
+
+    INNER JOIN -> Combining tables, keeping data that only matches between them.
+
+    LEFT JOIN -> Left join will prioritize so to say the left table(meaning the first table that i start with). if no matches returns empty ex. below: 
+
+    SELECT * FROM "sea_lions" LEFT JOIN "migrations" ON  "migrations"."id" = "sea-lions"."id";
+
+    RIGHT JOIN -> Right join will prioritize so to say the right table(meaning the 2nd table that i start with). if no matches returns empty ex. below: 
+
+    SELECT * FROM "sea_lions" RIGHT JOIN "migrations" ON  "migrations"."id" = "sea-lions"."id";
+
+    FULL JOIN -> FULL JOIN will see the entirety of the both the tables and which data are missing.
+
+    SELECT * FROM "sea_lions" FULL JOIN "migrations" ON "migrations"."id" = "sea-lions"."id";  
+    
+    LEFT RIGHT AND FULL JOIN are example of Outer join.
+
+    NATURAL JOIN -> It allows me to omits the ids , since both of the the cols are same so it gonna assumme both are same and join by these columns.
+    ex. 
+    SELECT * FROM "sea_lions" NATURAL JOIN "migrations";  //we didnt get any duplicate id col.
+
+6. Sets : 
+    
+    lets say two users 1. Authors, 2. Translators.
+    So if user is both author and translator then we can use : Authors INTERSECT Translators
+
+    if user is either author or translator or both so we can use, Authors UNION Translators
+
+    if user is only author not translator we can use Authors EXCEPT Translators
+
+    if user is only translator not author we can use Translators EXCEPT Authors    
+
+    ex. UNION
+    SELECT "name" FROM "translators" UNION SELECT "name" FROM "authors";
+
+    SELECT "author" AS "profession" , "name" FROM "authors" UNION SELECT "translator" AS "profession", "name" FROM "translators";  
+
+    ex. INTERSECT 
+    SELECT "name" FROM "authors" INTERSECT SELECT "name" FROM "translators"; 
+
+    ex. EXCEPT
+    SELECT "name" FROM "authors" EXCEPT SELECT "name" FROM "translators";
+
+    ex. i wan to find the book id of books that were translated by Sophie Hughes and Margaret Jull Costa
+
+    SELECT "book_id" FROM "translated" WHERE "translated_id" = (
+        SELECT "id" FROM "translators" WHERE "name" = 'Sophie Hughes' 
+    ) INTERSECT SELECT "book_id" FROM "translated" WHERE "translated_id" = (
+        SELECT "id" FROM "translators" WHERE "name" = 'Margaret Jull Costa' 
+    );
+
+    Groups: 
+    let say we have two books with id and rating in table. let say we want to calulate the average
+
+    SELECT AVG("rating") FROM "ratings"; // however we get avg but of total number of book not indiviual books rating collapsed. we can achieve this by GROUP BY.
+
+    SELECT "book_id", AVG("rating") AS "average rating" FROM "ratings" GROUP BY "book_id"; 
+ 
+    SELECT "book_id", ROUND(AVG("rating"), 2) AS "average rating" FROM "ratings" GROUP BY "book_id" HAVING "average rating" > 4; //see not WHERE since group use a diffrent keyword rather than indivisual rows.
+    SELECT "book_id", ROUND(AVG("rating"), 2) AS "average rating" FROM "ratings" GROUP BY "book_id" HAVING "average rating" > 4.0 ORDER BY "average rating" DESC;
+
+7. Create table :
+    to create a table just type sqlite3 <dbname>.db then .schema
+    then create a table with : CREATE TABLE "riders" ("id", "name"); // whithin parans are the fieldnames needed;
+    similarlity create a table for stations: with fieldname as id, name, and line. 
+    now we have to link both table, now create a new table(visits) with rider_id and station_id as fields.
+
+8. Data Types & Storage classes : 
+    Sqlite has 5 storage classes : 1. NULL (nothing is here), 2. INTEGER (a whole number), 3. REAL (a floating point number), 4. TEXT (Characters), 5. BLOB (Binary large object : data exactly as i give value as)
+
+    Type affinities: Columns in SQLite dont always store one particular type. instead they have type affinities meaning that they'll try to convert some value you insert into a given cell or given row to  the type that they have affinity for. 
+
+    now we have deleted the existing table to improve how DB. 
+
+    DROP TABLE "riders";  // to delete the db table riders;
+    DROP TABLE "stations"; // 
+    similary delete "visits";
+
+    now create a file schema.sql with code schema.sql command
+
+    Now create a table with type affinities also
+    so . CREATE TABLE "riders" (
+        "id" INTEGER,
+        "name" TEXT
+    );
+    similary create table for station , visits 
+    then .read schema.sql then type .schema to see the schema now again. its improved now.
+
+9. Table Constraints : a Constraints means that some values have to be a certain way. like Primary key a primary key must be unique and they cant be repeat. And for foreign key it should have a value in other table otherwise we violate our rule for foreign key. 
+
+    Now to add primary key in table we have to : CREATE TABLE "riders" (
+        "id" INTEGER, 
+        "name" TEXT,
+        PRIMARY KEY("id")
+    ); 
+
+    similarly do for "stations",
+
+    Now for visits we have to join the two ids with primary key
+    Since rider_id references to id of riders table to we have to refer it to that table similary with station_id , see below for ex.
+
+    CREATE TABLE "visits" (
+        "id" INTEGER
+        "rider_id" INTEGER,
+        "station_id" INTEGER,
+        PRIMARY KEY("id"),
+        FOREIGN KEY("rider_id") REFERENCES "riders"("id"),
+        FOREIGN KEY("station_id") REFERENCES "riders"("id")
+    )
+
+10. Column Constraints : A table constraints applys to table as a whole, while column constraints apply to Column a particular column. There are four constraints in SQLite, CHECK(Check allows me to make my very own check), DEFAULT (it means if i dont apply a value , when i add a new row it'll just add a default value instead), NOT NULL (i cant insert a empty value), and UNIQUE (unique mean i want to make sure that every row in this column is a unique value).
+
+    lets revist how examples. lets do for stations
+
+    CREATE TABLE "stations" (
+        "id" INTEGER,
+        "name" TEXT NOT NULL UNIQUE, 
+        "line" TEXT NOT NULL,
+        PRIMARY KEY("id")
+    )
+
+    CREATE TABLE "riders" (
+        "id" INTEGER, // its not needed to add column constraints since we are setting it as primary key 
+        "name" TEXT NOT NULL,
+        PRIMARY KEY("id") 
+    )
+
+    CREATE TABLE "visits" (
+        "id" INTEGER,
+        "rider
+    )
+
+11. Altering tables : 
+    Queries to alter or update table.
+    DROP TABLE : To delete table : DROP TABLE "riders";
+    ALTER TABLE ... :
+        RENAME TO ... //rename the table
+        ADD COLUMN ... //
+        RENAME COLUMN ... TO ... //
+        DROP COLUMN ... //
+
+    RENAME TO // now change the table name of visits to swipes
+    ALTER TABLE "visits" RENAME TO "swipes";
+
+    ADD COLUMN  // add a new column to swipes, called type 
+    ALTER TABLE "swipes" ADD COLUMN "type" TEXT;
+    
+    RENAME COLUMN // to rename a existing column
+    ALTER TABLE "swipes" RENAME COLUMN "type" TO "rre";
+    ALTER TABLE "swipes" RENAME COLUMN "rre" TO "type";
+
+    DROP COLUMN // to delete a table columns
+    ALTER TABLE "swipes" DROP COLUMN "type"; 
+
+    DROP TABLE "stations" ; to delete the table and start with new one.
+
+    change riders to cards in schema.sql    
+
+    CREATE TABLE "cards" (
+        "id" INTEGER,
+        PRIMARY KEY("id")
+    );
+
+    CREATE TABLE "stations" (
+        "id" INTEGER,
+        "name" TEXT NOT NULL UNIQUE,
+        "line" TEXT NOT NULL,
+        PRIMARY KEY("id")
+    );
+
+    CREATE TABLE "swipes" (
+        "id" INTEGER,
+        "card_id" INTEGER,
+        "station_id" INTEGER,
+        "type" TEXT NOT NULL CHECK("type" IN ("enter", "exit", "deposit")), // to cehck tpye is in the enter or exit or deposit
+        "datetime" NUMERIC NOT NULL DEFAULT CURRENT_TIMESTAMP,  //default value will be the current timestamp
+        "amount" NUMERIC NOT NULL CHECK("amount" != 0), // to cehck if amount is !==0
+        PRIMARY KEY("id"),
+        FOREIGN KEY("card_id") REFERENCES "cards"("id"),
+        FOREIGN KEY("station_id") REFERENCES "station"("id")
+    );
+
+
+12. Writing data : 
+    create a new DB called mfa (mueseum of fine arts) sqlite3 mfa.db then .schema
+    then .code schema.sql to create a scehma of collections. then .read schema.sql to add the same schema in the terminal(db)
+
+    INSERT
+    ex.     
+    INSERT INTO "collections" ("id", "title", "accession_number", "acquired") // the columns i am adding values for
+    VALUES(1, 'Profusion of flowers', '56.257', '1956-04-12');
+    now we can select the table we will see values;
+
+    INSERT INTO "collections" ("title", "accession_number", "acquired")
+    VALUES('Spring outing', '14.76', '1914-01-08'); // id getting auto incremented when we delibertly removing id. it will look for the last value of id and increments it by one , this is because we have st id as Primary key.  
+
+    SELECT * FROM "collections";
+
+    INSERT INTO "collections" ("title", "accession_number", "acquired")
+    VALUES('Spring outing', '14.76', '1914-01-08'); //Runtime error: UNIQUE constraint failed: collections.accession_number (19) as we have set UNIQUE constraint to accession_number.
+
+    ADDING MULTI VALUES AT ONCE:
+
+    INSERT INTO "collections" ("title", "accession_number", "acquired")
+    VALUES('Imaginative landscape', '56.496', NULL),('Peonies and butterfly', '06.1899', '1906-01-01');
+    
+    INSERT WITH CSV (comma seperated value)
+
+    now we will start over again , by deleting the mfa.db
+    create a sample mfa.csv .
+    .schema to create mfa.db    
+    then .read schema.sql to create a schema
+
+    then we will import using import;    
+    import --csv --skip 1 mfa.csv collections; //to skip the first row since we have already have them in our schema definition.
+
+    now we have try to automatically generate the ID. removes id from mfa.csv
+    for this since we have removed the id from mfa.csv but in our schema we have already id and four fields but not in mfa.csv, so we will try to import this csv in a temporary table then take that data into the real once called collections.
+
+    ex as below :
+    .import --csv mfa.csv temp
+
+    this will create create a temp table with title accession_number and acquired fields with values , but nt primary key. so goal is to take all tis data to import to collecitons table and give it that primary key.
+
+    for this we have to do this using INSERT and then SELECT
+    ex. 
+    INSERT INTO "collections" ("title", "accession_number",  "acquired")  // sqlite will auto generate id everytime INSERT A row , since id is mentioned as PRIMARY KEY so thats why id is getting automatically generated and incremented.
+    ...> SELECT "title", "accession_number", "acquired" FROM "temp";
+     
+    and at last delete that temp table.
+    DROP TABLE "temp";
+
+    Q) What happends we we are trying to insert multiple rows and one row violates the conditions then what happens -> then all of the operation fails.
+
+    
+13. 
