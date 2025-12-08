@@ -330,6 +330,163 @@ exs of some cases: NEGATION
     DROP TABLE "temp";
 
     Q) What happends we we are trying to insert multiple rows and one row violates the conditions then what happens -> then all of the operation fails.
-
     
-13. 
+13. Delete data : 
+
+    syntax : DELETE FROM table WHERE condition;
+    sqlite3 mfa.db
+
+    DELETE FROM "collections" WHERE "title" = 'Silent River'; 
+
+    DELETE FROM "collections" WHERE "acquired" is NULL;
+
+    DELETE FROM "collections" WHERE "acquired" < '1989-01-01';
+
+14. Foreign key constraints :
+
+    A foreign key constraint is a rule in a relational database that ensures relationships between tables remain valid.
+    to exereince this lets crate three table collections(id, title, squired number, accession date), artists(id , name), and created(collection_id, artist_id).
+    now poulate this then 
+    DELETE FROM "artists" WHERE "id" = (SELECT "id" FROM  "artists" WHERE "name" = 'Michael Grant'); 
+    we are able to delete the artist_id because foreign key constraint was off by defeault if we ON it then it wont work.
+    sqlite> DELETE FROM "artists" WHERE "id" = (SELECT "id" FROM  "artists" WHERE "name" = 'Aisha Verma');  
+    Runtime error: FOREIGN KEY constraint failed (19)
+    add back Michael Grant by INSERT INTO artists (id, name) VALUES(3, 'Michael Grant');
+
+    Then to delete the id we have to fist delte it from created table .then delte from artist table. 
+    ex. 
+    SELECT * FROM "created";
+    DELETE FROM "created" WHERE "artist_id" = ( SELECT "id" FROM "artists" WHERE "name" = 'John Turner');
+    SELECT * FROM "created";
+
+    SELECT * FROM "artists";
+    DELETE FROM "artists" WHERE NAME = 'John Turner';
+    SELECT * FROM "artists";
+    
+    CASCADE
+    This will delete the if the primary key is deleted then its respective foreign key will also deleted.
+    lets updated our schema in collections
+    FOREIGN KEY("artist_id") REFERENCES "artists"("id") ON DELETE CASCADE,
+    FOREIGN KEY("collection_id") REFERENCES "collections"("id") ON DELETE CASCADE     
+
+15. Update data : 
+
+    Lets say Sophia created "Silent River", however we want Aisha created that so we want to update it in such a way its gets updated properly in both tables like "created"
+
+    UPDATE "created" SET "artist_id" = (SELECT "id" FROM "artists" WHERE "name" = 'Aisha Verma') WHERE "collection_id" = (SELECT "id" FROM "collections" WHERE "title" = 'Silent River');
+    SELECT * FROM "created";
+    WHERE condition;
+
+    syntax
+    UPDATE table 
+    SET column0 = value0, ...
+    WHERE condition;
+
+    Now lets try to do this with a and extended usecase.
+    ex. create a votes.db using sqlite3 votes.db
+    now import data from votes.CSV
+    .import --csv votes.csv votes
+    SELECT * FROM "votes";
+
+    let group by title
+    SELECT "title", COUNT("title") FROM "votes" GROUP BY "title";
+    However my data is correct , so lets mess up the data so that we can update.
+
+     Use this to remove extra spaces inbetween word and from start and end. Trim will first remove trailing and edning space. Replace will remove two space with one space again calling replace will deal with more than two spaces.
+     UPDATE "votes" SET "title" = trim(REPLACE(REPLACE("title", '  ', ' '), '  ', ' '));
+    
+    the order of execution is exactly inside → outside. SQL evaluates functions from the innermost call to the outermost
+    
+    Now lets work on capitalization issue. so lets fix that
+    1. first covnvert everything to uppercase. UPDATE "votes" SET "title" = upper("title");
+    2.  
+
+16. Triggers :
+
+    A way to run a SQL statement to in response of some other SQL statement. 
+    lets say we have a collections table with id and title. A other table transactions whenever i delete a row in collections table we need to mark it as sold in transactions table.  
+    and when i add a row in collections table then we need to mark it as bought in transactions table. 
+
+    now add a new table in our mfa.db, transactions with id, title, action.
+    create a trigger called sell
+    CREATE TRIGGER "sell" 
+     BEFORE DELETE ON "collections"
+     FOR EACH ROW 
+     BEGIN
+             INSERT INTO "transactions" ("title", "action")
+             VALUES (OLD."title", 'sold');
+     END;
+
+    now lets test this. 
+    DELETE FROM "collections" WHERE "title" = 'The Dawn';
+    its working
+
+    to delete a Trigger 
+    DROP TRIGGER IF EXISTS sell;
+
+    Now lets work on a new trigger bought;
+
+    CREATE TRIGGER "bought" 
+    AFTER INSERT ON "collections" 
+    FOR EACH ROW 
+    BEGIN 
+        INSERT INTO "transactions" ("title", "action") 
+        VALUES (NEW."title", 'bought');    
+    END; 
+
+    Its working.
+
+    Now lets work on something else, called SOFT DELETION. 
+    now when we want to delete someting , we want to create a column called deleted and update its values to 0 and 1. rather then deleting the actual row. we are just doing soft delete.
+
+    So now we acutaully dont have any col called deleted in our collections table. So we will alter our table with a deleted col with 0 as default value(0 mean no).
+
+    ALTER TABLE "collections" ADD COLUMN "deleted" INTEGER DEFAULT 0;
+    SELECT * FROM "collections";
+
+    UPDATE "collections" SET "deleted"  = 1 WHERE "title" = 'A New Life'; 
+    SELECT * FROM "collections" WHERE "deleted" != 1;
+
+17. Views :  
+
+    We need to find the books that fernenda wrote.
+    SELECT "title" FROM "books" WHERE "id" IN ( SELECT "book_id" FROM "authored" WHERE "author_id" = (SELECT "id" FROM "authors" WHERE "name"= 'Fernanda Melchor'));
+    This way we have seen , now lets look at different way.
+
+     SELECT "name" , "title" FROM "authors" 
+     JOIN "authored" ON "authors"."id" = "authored"."author_id" 
+     JOIN "books" ON "books"."id" = "authored"."book_id";
+
+    we have author name and book title all in one place. we want to store this as a way to view this table. For this  we can use views. Syntax as belows
+
+    CREATE VIEW name AS
+    SELECT ...;
+    CREATE VIEW "longlist" AS SELECT "name", "title" FROM "authors"
+    JOIN "authored" ON "authors"."id" = "authored"."author_id"
+    JOIN "books" ON "books"."id" = "authored"."book_id";
+
+    to verify
+    SELECT "title" FROM "longlist" WHERE "name"= 'Fernanda Melchor';
+
+18. Aggregate : 
+    Taking many data data points and summarize them to find an average or a min or a max but see those results inside a view.
+
+    .schema ratings    
+
+    SELECT "book_id" , "title", "year" , ROUND(AVG("rating"), 2) AS "rating" FROM "ratings" JOIN "books" ON "ratings"."book_id" = "books"."id" GROUP BY "book_id";
+
+    now lets create a view for this 
+    CREATE VIEW "average_book_ratings" AS SELECT "book_id", "title", "year", ROUND(AVG("rating"), 2) AS "rating" FROM "ratings" JOIN "books" ON "ratings"."book_id" = "books"."id" GROUP BY "book_id";
+
+    sqlite>  SELECT * FROM "average_book_ratings";
+
+    now we will create a temprory view that shows us the average ratings for the books by the year they were nominated, not by every indivisual book here.
+
+    SELECT "year", ROUND(AVG("rating"), 2) AS "rating" FROM 'average_book_ratings' GROUP BY "year"; 
+    CREATE TEMPORARY VIEW "average_ratings_by_year" AS SELECT "year", ROUND(AVG("rating"),2) AS "rating" FROM "average_book_ratings" GROUP BY "year";
+    
+    sqlite> SELECT * FROM "average_ratings_by_year";
+
+    Now if we quit the current session, and again try to open longlist.db , we wont find this "average_ratings_by_year" table as this was temporary.
+
+19. 
